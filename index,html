@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>農産物直売所 販売記録アプリ</title>
+  <style>
+    :root {
+      --primary: #2e7d32;
+      --primary-hover: #1b5e20;
+      --bg: #f4f7f4;
+      --card: #ffffff;
+      --text: #222222;
+      --muted: #666666;
+      --border: #d8e0d8;
+      --danger: #c62828;
+      --highlight-bg: #fff8e1;
+      --highlight-border: #ffb300;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+    .user-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid #fff;
+    }
+    .btn-secondary {
+      background: #e8ece8;
+      color: var(--text);
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+    }
+    .btn-edit {
+      background: #1976d2;
+      color: #fff;
+      padding: 5px 10px;
+      font-size: 0.85rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+      border-left: 4px solid var(--primary);
+      padding-left: 8px;
+    }
+
+    /* ログイン画面 */
+    #login-screen {
+      max-width: 440px;
+      margin: 80px auto;
+      text-align: center;
+      padding: 32px 24px;
+    }
+    #login-screen p {
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    /* フォーム */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #333;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #bfc9bf;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      background: #ffebee;
+      border: 1px solid #ffcdd2;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    /* サマリー */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #f0f6f0;
+      border: 1px solid #cde0cd;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+    .stat-label { font-size: 0.85rem; color: var(--muted); }
+    .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+
+    .item-totals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      background: #eef3ee;
+      border: 1px solid #d0dcd0;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* フィルター */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+    .controls .form-group { min-width: 150px; flex: 1; }
+
+    /* テーブル */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f2f5f2;
+      white-space: nowrap;
+    }
+    tr.high-sales {
+      background: var(--highlight-bg);
+    }
+    tr.high-sales td:first-child {
+      border-left: 4px solid var(--highlight-border);
+    }
+    .num { text-align: right; white-space: nowrap; }
+    .memo-cell { max-width: 220px; white-space: pre-wrap; word-break: break-word; }
+    .actions-cell { white-space: nowrap; display: flex; gap: 6px; }
+    .high-tag {
+      display: inline-block;
+      background: #ff9800;
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- ログイン画面 -->
+  <div id="login-screen" class="card">
+    <h2>農産物直売所 販売記録アプリ</h2>
+    <p>販売データの登録・確認を行うには、Googleアカウントでログインしてください。</p>
+    <button id="login-btn" class="btn-primary">Googleアカウントでログイン</button>
+    <p id="login-error" class="error-msg" style="margin-top:16px;"></p>
+  </div>
+
+  <!-- メイン画面（ログイン後のみ表示） -->
+  <div id="app-screen" class="hidden">
+    <header>
+      <h1>農産物直売所 販売記録</h1>
+      <div class="user-area">
+        <span id="user-name"></span>
+        <button id="logout-btn" class="btn-outline">ログアウト</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- 登録・編集フォーム -->
+      <section class="card">
+        <h2 id="form-title">販売記録の登録</h2>
+        <div id="form-error" class="error-msg"></div>
+        <form id="sales-form" novalidate>
+          <input type="hidden" id="edit-id" value="" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="product-name">商品名（入力または選択）</label>
+              <input type="text" id="product-name" list="product-list" placeholder="例: タマネギ" required />
+              <datalist id="product-list">
+                <option value="タマネギ"></option>
+                <option value="キャベツ"></option>
+                <option value="トマト"></option>
+                <option value="イチゴ"></option>
+                <option value="ジャム"></option>
+                <option value="花苗"></option>
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label for="sale-date">販売日</label>
+              <input type="date" id="sale-date" required />
+            </div>
+
+            <div class="form-group">
+              <label for="unit-price">単価（円）</label>
+              <input type="number" id="unit-price" min="1" step="1" placeholder="例: 200" required />
+            </div>
+
+            <div class="form-group">
+              <label for="quantity">販売数量（個・袋・パック）</label>
+              <input type="number" id="quantity" min="1" step="1" placeholder="例: 10" required />
+            </div>
+
+            <div class="form-group full">
+              <label for="memo">メモ（イベント名、お客さんの反応など）</label>
+              <textarea id="memo" placeholder="例: 収穫祭で販売。午前中に完売した。"></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="submit-btn" class="btn-primary">登録</button>
+            <button type="button" id="cancel-edit-btn" class="btn-secondary hidden">編集をキャンセル</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 売上集計 -->
+      <section class="card">
+        <h2>売上集計</h2>
+        <div class="summary-grid">
+          <div class="stat-box">
+            <div class="stat-label">全体の売上合計（表示中）</div>
+            <div class="stat-value" id="total-sales">¥0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">登録件数（表示中）</div>
+            <div class="stat-value" id="total-count">0件</div>
+          </div>
+        </div>
+        <div class="stat-label" style="margin-bottom:6px;">商品ごとの売上合計・数量</div>
+        <div class="item-totals" id="item-totals"></div>
+      </section>
+
+      <!-- 一覧表示・絞り込み・並び替え -->
+      <section class="card">
+        <h2>販売記録一覧 <small style="font-weight:normal;color:#666;">（1万円以上は黄色で強調表示）</small></h2>
+        <div class="controls">
+          <div class="form-group">
+            <label for="filter-product">商品名で絞り込み</label>
+            <input type="text" id="filter-product" placeholder="例: タマネギ" />
+          </div>
+          <div class="form-group">
+            <label for="filter-month">販売月で絞り込み</label>
+            <input type="month" id="filter-month" />
+          </div>
+          <div class="form-group">
+            <label for="sort-by">並び替え</label>
+            <select id="sort-by">
+              <option value="date-desc">販売日（新しい順）</option>
+              <option value="date-asc">販売日（古い順）</option>
+              <option value="amount-desc">売上金額（高い順）</option>
+              <option value="amount-asc">売上金額（低い順）</option>
+            </select>
+          </div>
+          <button type="button" id="clear-filter-btn" class="btn-secondary">絞り込み解除</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>販売日</th>
+                <th>商品名</th>
+                <th class="num">単価</th>
+                <th class="num">数量</th>
+                <th class="num">売上金額</th>
+                <th>メモ</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="sales-tbody">
+              <tr><td colspan="7" style="text-align:center;color:#666;">読み込み中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      getDocs,
+      updateDoc,
+      deleteDoc,
+      doc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDBoBxrfbVn-0IUByAJCKcIDjgBOvtqR9w",
+      authDomain: "apurisakusei-231bd.firebaseapp.com",
+      projectId: "apurisakusei-231bd",
+      storageBucket: "apurisakusei-231bd.firebasestorage.app",
+      messagingSenderId: "276746499840",
+      appId: "1:276746499840:web:e5f9412e5bef257870e5e5",
+      measurementId: "G-K976VKZ5G4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+    const salesCol = collection(db, "sales");
+
+    let allRecords = [];
+    let currentUser = null;
+
+    // DOM要素
+    const loginScreen = document.getElementById("login-screen");
+    const appScreen = document.getElementById("app-screen");
+    const loginBtn = document.getElementById("login-btn");
+    const loginError = document.getElementById("login-error");
+    const logoutBtn = document.getElementById("logout-btn");
+    const userNameEl = document.getElementById("user-name");
+
+    const form = document.getElementById("sales-form");
+    const formTitle = document.getElementById("form-title");
+    const formError = document.getElementById("form-error");
+    const editIdInput = document.getElementById("edit-id");
+    const productInput = document.getElementById("product-name");
+    const dateInput = document.getElementById("sale-date");
+    const priceInput = document.getElementById("unit-price");
+    const qtyInput = document.getElementById("quantity");
+    const memoInput = document.getElementById("memo");
+    const submitBtn = document.getElementById("submit-btn");
+    const cancelEditBtn = document.getElementById("cancel-edit-btn");
+
+    const filterProduct = document.getElementById("filter-product");
+    const filterMonth = document.getElementById("filter-month");
+    const sortBy = document.getElementById("sort-by");
+    const clearFilterBtn = document.getElementById("clear-filter-btn");
+
+    const tbody = document.getElementById("sales-tbody");
+    const totalSalesEl = document.getElementById("total-sales");
+    const totalCountEl = document.getElementById("total-count");
+    const itemTotalsEl = document.getElementById("item-totals");
+
+    // 初期日付を今日に設定
+    dateInput.valueAsDate = new Date();
+
+    // ログイン処理
+    loginBtn.addEventListener("click", async () => {
+      loginError.style.display = "none";
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        loginError.textContent = "ログインに失敗しました: " + err.message;
+        loginError.style.display = "block";
+      }
+    });
+
+    // ログアウト処理
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    // 認証状態の監視
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (user) {
+        loginScreen.classList.add("hidden");
+        appScreen.classList.remove("hidden");
+        userNameEl.textContent = user.displayName || user.email;
+        await loadSales();
+      } else {
+        loginScreen.classList.remove("hidden");
+        appScreen.classList.add("hidden");
+        allRecords = [];
+      }
+    });
+
+    // データ読み込み
+    async function loadSales() {
+      try {
+        const snapshot = await getDocs(salesCol);
+        allRecords = snapshot.docs.map((d) => {
+          const data = d.data();
+          const unitPrice = Number(data.unitPrice) || 0;
+          const quantity = Number(data.quantity) || 0;
+          return {
+            id: d.id,
+            productName: data.productName || "",
+            saleDate: data.saleDate || "",
+            unitPrice,
+            quantity,
+            amount: unitPrice * quantity,
+            memo: data.memo || ""
+          };
+        });
+        render();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:#c62828;">データ読み込みエラー: ${err.message}</td></tr>`;
+      }
+    }
+
+    // 登録・更新処理
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formError.style.display = "none";
+
+      const productName = productInput.value.trim();
+      const saleDate = dateInput.value;
+      const unitPriceRaw = priceInput.value.trim();
+      const quantityRaw = qtyInput.value.trim();
+      const memo = memoInput.value.trim();
+
+      // バリデーション
+      if (!productName) return showFormError("商品名を入力してください。");
+      if (!saleDate) return showFormError("販売日を選択してください。");
+      if (unitPriceRaw === "" || isNaN(Number(unitPriceRaw))) {
+        return showFormError("単価は数値で入力してください。");
+      }
+      if (quantityRaw === "" || isNaN(Number(quantityRaw))) {
+        return showFormError("販売数量は数値で入力してください。");
+      }
+
+      const unitPrice = Number(unitPriceRaw);
+      const quantity = Number(quantityRaw);
+
+      if (unitPrice <= 0) return showFormError("単価は1円以上の数値を入力してください。");
+      if (quantity <= 0) return showFormError("販売数量は1以上の数値を入力してください。");
+
+      const payload = {
+        productName,
+        saleDate,
+        unitPrice,
+        quantity,
+        memo,
+        updatedAt: serverTimestamp(),
+        userEmail: currentUser?.email || ""
+      };
+
+      submitBtn.disabled = true;
+      try {
+        const editId = editIdInput.value;
+        if (editId) {
+          await updateDoc(doc(db, "sales", editId), payload);
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(salesCol, payload);
+        }
+        resetForm();
+        await loadSales();
+      } catch (err) {
+        showFormError("保存に失敗しました: " + err.message);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    function showFormError(msg) {
+      formError.textContent = msg;
+      formError.style.display = "block";
+    }
+
+    function resetForm() {
+      editIdInput.value = "";
+      productInput.value = "";
+      dateInput.valueAsDate = new Date();
+      priceInput.value = "";
+      qtyInput.value = "";
+      memoInput.value = "";
+      formTitle.textContent = "販売記録の登録";
+      submitBtn.textContent = "登録";
+      cancelEditBtn.classList.add("hidden");
+      formError.style.display = "none";
+    }
+
+    cancelEditBtn.addEventListener("click", resetForm);
+
+    // フィルター・ソートイベント
+    filterProduct.addEventListener("input", render);
+    filterMonth.addEventListener("input", render);
+    sortBy.addEventListener("change", render);
+    clearFilterBtn.addEventListener("click", () => {
+      filterProduct.value = "";
+      filterMonth.value = "";
+      sortBy.value = "date-desc";
+      render();
+    });
+
+    // 一覧と集計の描画
+    function render() {
+      const kw = filterProduct.value.trim().toLowerCase();
+      const month = filterMonth.value; // "YYYY-MM"
+      const sort = sortBy.value;
+
+      let filtered = allRecords.filter((r) => {
+        const matchProduct = !kw || r.productName.toLowerCase().includes(kw);
+        const matchMonth = !month || r.saleDate.startsWith(month);
+        return matchProduct && matchMonth;
+      });
+
+      filtered.sort((a, b) => {
+        if (sort === "date-desc") return b.saleDate.localeCompare(a.saleDate);
+        if (sort === "date-asc") return a.saleDate.localeCompare(b.saleDate);
+        if (sort === "amount-desc") return b.amount - a.amount;
+        if (sort === "amount-asc") return a.amount - b.amount;
+        return 0;
+      });
+
+      // 合計計算・商品別集計
+      let totalSales = 0;
+      const byProduct = {};
+      for (const r of filtered) {
+        totalSales += r.amount;
+        if (!byProduct[r.productName]) {
+          byProduct[r.productName] = { amount: 0, qty: 0 };
+        }
+        byProduct[r.productName].amount += r.amount;
+        byProduct[r.productName].qty += r.quantity;
+      }
+
+      totalSalesEl.textContent = `¥${totalSales.toLocaleString()}`;
+      totalCountEl.textContent = `${filtered.length}件`;
+
+      const productKeys = Object.keys(byProduct).sort(
+        (a, b) => byProduct[b].amount - byProduct[a].amount
+      );
+      if (productKeys.length === 0) {
+        itemTotalsEl.innerHTML = `<span style="color:#666;font-size:0.9rem;">データがありません</span>`;
+      } else {
+        itemTotalsEl.innerHTML = productKeys
+          .map((name) => {
+            const p = byProduct[name];
+            return `<span class="badge">${escapeHtml(name)}: ¥${p.amount.toLocaleString()}（${p.qty}点）</span>`;
+          })
+          .join("");
+      }
+
+      // テーブル描画
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#666;">該当する販売記録がありません。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((r) => {
+          const isHigh = r.amount >= 10000;
+          return `
+            <tr class="${isHigh ? "high-sales" : ""}">
+              <td>${escapeHtml(r.saleDate)}</td>
+              <td>${escapeHtml(r.productName)}${isHigh ? `<span class="high-tag">1万円以上</span>` : ""}</td>
+              <td class="num">¥${r.unitPrice.toLocaleString()}</td>
+              <td class="num">${r.quantity.toLocaleString()}</td>
+              <td class="num"><strong>¥${r.amount.toLocaleString()}</strong></td>
+              <td class="memo-cell">${escapeHtml(r.memo)}</td>
+              <td>
+                <div class="actions-cell">
+                  <button class="btn-edit" data-id="${r.id}">編集</button>
+                  <button class="btn-danger" data-id="${r.id}">削除</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      // 編集・削除ボタン
+      tbody.querySelectorAll(".btn-edit").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = allRecords.find((x) => x.id === btn.dataset.id);
+          if (!target) return;
+          editIdInput.value = target.id;
+          productInput.value = target.productName;
+          dateInput.value = target.saleDate;
+          priceInput.value = target.unitPrice;
+          qtyInput.value = target.quantity;
+          memoInput.value = target.memo;
+          formTitle.textContent = "販売記録の編集";
+          submitBtn.textContent = "更新";
+          cancelEditBtn.classList.remove("hidden");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+
+      tbody.querySelectorAll(".btn-danger").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("この販売記録を削除しますか？")) return;
+          try {
+            await deleteDoc(doc(db, "sales", btn.dataset.id));
+            await loadSales();
+          } catch (err) {
+            alert("削除に失敗しました: " + err.message);
+          }
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+  </script>
+</body>
+</html>
